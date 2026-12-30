@@ -175,10 +175,17 @@ class RinnaiTouch(ClimateEntity):
         self.update_external_temperature()
         # this very infrequently fails on startup so wrapping in try except
         try:
-            if self._attr_first_update:
+            # The first message can arrive without capabilities (e.g. when the
+            # controller is asking for the time after a power cut). Cleaning up
+            # then would remove the heater, cooler and evap entities, so wait.
+            if (
+                self._attr_first_update
+                and self._system.get_stored_status().capabilities
+                != RinnaiCapabilities.NONE
+            ):
                 self.remove_irrelevant_entities()
+                self._attr_first_update = False
 
-            self._attr_first_update = False
             self.schedule_update_ha_state()
         except:  # pylint: disable=bare-except
             pass
